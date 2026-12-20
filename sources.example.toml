@@ -1,0 +1,22 @@
+# Nguồn cho lệnh `voiceforge collect`. Chỉ nhận giấy phép cho phép cắt và dùng lại (CC0, public domain, CC BY, CC BY-SA).
+
+# Người Việt tự đọc từng từ cho dự án Lingua Libre. Mỗi file có sẵn từ được đọc, người nói và giấy phép.
+[[source]]
+name = "lingua-libre-vi"
+kind = "commons_category"
+category = "Category:Lingua Libre pronunciation-vie"
+mode = "clip"          # mỗi file là một mẫu
+limit = 20             # số file mới tối đa mỗi lần chạy
+delay_sec = 20.0       # nghỉ giữa hai lần gọi; 5 giây vẫn bị Wikimedia chặn tạm sau 8 file
+# contact = "trang web hoặc email của bạn"  # Wikimedia khuyến nghị; sẽ được gửi kèm mỗi lần gọi
+
+# Link trực tiếp. Bạn phải tự kiểm tra giấy phép và ghi trang chứng minh: nhãn trên các trang cho tải lên tự do
+# (ví dụ Internet Archive) do người tải lên tự khai, có thể sai.
+# [[source]]
+# name = "podcast-cua-toi"
+# kind = "urls"
+# urls = ["https://example.org/tap-01.mp3"]
+# license = "CC BY 4.0"
+# license_evidence = "https://example.org/giay-phep"
+# speaker_id = "nguoi-dan-01"
+# mode = "long"        # tự cắt thành câu và chép lời nháp

@@ -1,0 +1,32 @@
+services:
+  api:
+    build: .
+    ports:
+      - "${VOICEFORGE_PORT:-8088}:8000"
+    environment:
+      VOICEFORGE_DATABASE_URL: postgresql+psycopg://voiceforge:voiceforge@db:5432/voiceforge
+      VOICEFORGE_DATA_ROOT: /app/data
+      VOICEFORGE_MODEL_CACHE: /app/data/models
+    volumes:
+      - voice_data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: voiceforge
+      POSTGRES_PASSWORD: voiceforge
+      POSTGRES_DB: voiceforge
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voiceforge"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  voice_data:
+  postgres_data:
+

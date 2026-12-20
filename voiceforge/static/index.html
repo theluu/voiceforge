@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiceForge · Trạm kiểm duyệt dữ liệu giọng nói</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M7 16v0M11 11v10M16 6v20M21 10v12M25 14v4' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --rail:#10202b; --rail-ink:#b8c7cf; --rail-active:#1b3342;
+  --bg:#f2f5f5; --surface:#fff; --sunken:#eaeff0; --line:#dbe3e5; --line-strong:#c4d0d3;
+  --ink:#14232b; --muted:#5d7079; --faint:#8b9ba2;
+  --accent:#0f766e; --accent-ink:#fff; --accent-soft:#d9f0ed; --focus:#0f766e;
+  --ok:#1f7a45; --ok-soft:#dcf2e4; --warn:#9a6205; --warn-soft:#fbecca;
+  --bad:#b4332f; --bad-soft:#fbe0de; --info:#2a5fa8; --info-soft:#dde9f8; --idle-soft:#e4e9eb;
+  --wave:#b7c6ca; --wave-on:#0f766e;
+  --shadow:0 1px 2px rgba(16,32,43,.06),0 4px 14px rgba(16,32,43,.05);
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --rail:#0a141b; --rail-ink:#93a6af; --rail-active:#16293a;
+    --bg:#0e1a21; --surface:#14252e; --sunken:#0f1d25; --line:#243742; --line-strong:#33505f;
+    --ink:#e6eef1; --muted:#9bb0ba; --faint:#6f8590;
+    --accent:#2bb5a6; --accent-ink:#04201d; --accent-soft:#12403d; --focus:#4fd1c2;
+    --ok:#5fcf8c; --ok-soft:#153a27; --warn:#f0b955; --warn-soft:#41300f;
+    --bad:#f07f79; --bad-soft:#44201f; --info:#7fb0ee; --info-soft:#17304f; --idle-soft:#1d2f39;
+    --wave:#3b5663; --wave-on:#2bb5a6; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font:14.5px/1.5 var(--font);color:var(--ink);background:var(--bg);display:grid;grid-template-columns:224px minmax(0,1fr);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+h1,h2,h3{margin:0;line-height:1.25}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* rail */
+.rail{background:var(--rail);color:var(--rail-ink);display:flex;flex-direction:column;padding:18px 12px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 22px;color:#fff}
+.brand b{font-size:17px;letter-spacing:.2px}
+.brand small{display:block;color:var(--rail-ink);font-size:11.5px;margin-top:1px}
+.nav{display:grid;gap:3px}
+.nav button{display:flex;align-items:center;gap:11px;padding:10px 12px;border:0;border-radius:9px;background:none;color:inherit;cursor:pointer;text-align:left;width:100%}
+.nav button:hover{background:#ffffff0d;color:#fff}
+.nav button[aria-current=page]{background:var(--rail-active);color:#fff;box-shadow:inset 3px 0 0 var(--accent)}
+.nav .badge{margin-left:auto;background:#e9b44c;color:#2b1d02;font-size:11.5px;font-weight:700;border-radius:20px;padding:0 7px;min-width:20px;text-align:center}
+.nav .badge:empty{display:none}
+.rail-foot{margin-top:auto;display:grid;gap:8px;font-size:12.5px}
+.rail-foot button{display:flex;align-items:center;gap:9px;background:none;border:1px solid #ffffff1f;color:var(--rail-ink);border-radius:9px;padding:8px 10px;cursor:pointer}
+.rail-foot button:hover{color:#fff;border-color:#ffffff40}
+.health{display:flex;align-items:center;gap:8px;padding:2px 4px}
+.dot{width:8px;height:8px;border-radius:50%;background:#6b7c85}
+.dot.up{background:#4ade80;box-shadow:0 0 0 3px #4ade8033}.dot.down{background:#f87171}
+
+/* main */
+main{min-width:0;padding:28px clamp(16px,3vw,40px) 60px}
+.view{display:none}.view.on{display:block}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+.page-head h1{font-size:24px;letter-spacing:-.2px}
+.page-head p{margin:4px 0 0;color:var(--muted);max-width:62ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.pad{padding:20px}
+.card h2{font-size:15.5px;margin-bottom:12px}
+h2.sec{font-size:17px;margin:0 0 12px}
+.hbar{display:grid;grid-template-columns:64px minmax(0,1fr) 36px;gap:10px;align-items:center;margin:7px 0;font-size:13px}.hbar i{display:block;height:12px;border-radius:6px;background:var(--accent);min-width:2px}.hbar span:last-child{text-align:right}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}.tbl th{text-align:left;color:var(--muted);font-weight:600;font-size:12.5px}.tbl th,.tbl td{padding:8px 6px;border-top:1px solid var(--line)}.tbl thead th{border-top:0}.tbl td.n,.tbl th.n{text-align:right;font-variant-numeric:tabular-nums}
+.mos{display:inline-flex;gap:3px}.mos button{width:28px;height:28px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);cursor:pointer;font-weight:600;color:var(--muted)}.mos button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bitem{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:6px}.bitem audio{height:34px}
+.muted{color:var(--muted)}.faint{color:var(--faint)}.small{font-size:12.5px}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 14px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);cursor:pointer;font-weight:600;white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover:not(:disabled){background:var(--sunken)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.08);background:var(--accent)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.ok:hover:not(:disabled){background:var(--ok);filter:brightness(1.08)}
+.btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}.btn.bad:hover:not(:disabled){background:var(--bad);filter:brightness(1.08)}
+.btn.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.btn.ghost{border-color:transparent;background:none;color:var(--muted)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn kbd{margin-left:2px;font:600 11px var(--font);opacity:.75;border:1px solid currentColor;border-radius:4px;padding:0 5px}
+.field{display:grid;gap:5px;min-width:0}
+.field>span{font-size:12.5px;color:var(--muted);font-weight:500}
+input[type=text],input[type=number],input[type=search],input[type=password],select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);min-width:0}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+textarea{resize:vertical;min-height:76px;line-height:1.55}
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.span-all{grid-column:1/-1}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:1px 9px;font-size:12px;font-weight:600;background:var(--idle-soft);color:var(--muted);white-space:nowrap}
+.chip.passed{background:var(--ok-soft);color:var(--ok)}.chip.rejected{background:var(--bad-soft);color:var(--bad)}
+.chip.needs_review{background:var(--warn-soft);color:var(--warn)}.chip.qc_pending{background:var(--info-soft);color:var(--info)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.clean{background:var(--ok-soft);color:var(--ok)}
+
+/* dashboard */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.tile{padding:16px 18px}
+.tile .v{font-size:28px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+.tile .v small{font-size:14px;font-weight:500;color:var(--muted);margin-left:3px}
+.tile .l{color:var(--muted);font-size:13px;margin-top:4px}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--sunken);gap:2px}
+.bar i{display:block;min-width:3px;transition:flex-basis .3s}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 18px;margin-top:16px}
+.legend button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px 0;cursor:pointer;text-align:left}
+.legend button:hover b{text-decoration:underline}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.s-uploaded{background:#98a8ae}.s-preprocessing{background:#98a8ae}.s-qc_pending{background:var(--info)}.s-needs_review{background:#d99a1c}.s-passed{background:var(--ok)}.s-rejected{background:var(--bad)}
+.dash-cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
+.todo{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid var(--line);border-radius:9px;margin-top:10px;background:var(--sunken)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+
+/* upload */
+.drop{border:2px dashed var(--line-strong);border-radius:12px;padding:30px 20px;text-align:center;background:var(--sunken);cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop svg{width:30px;height:30px;color:var(--accent)}
+.drop b{display:block;margin-top:6px;font-size:15px}
+.files{display:grid;gap:10px;margin-top:16px}
+.file{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.file .nm{font-weight:600;overflow-wrap:anywhere}
+.file textarea{min-height:46px;padding:7px 10px}
+.prog{height:5px;border-radius:3px;background:var(--sunken);margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.st-done{color:var(--ok)}.st-err{color:var(--bad)}
+
+/* review */
+.review{display:grid;grid-template-columns:350px minmax(0,1fr);gap:16px;align-items:start}
+.queue{position:sticky;top:16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden}
+.queue-head{padding:14px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{border:1px solid var(--line-strong);background:var(--surface);border-radius:20px;padding:2px 10px;font-size:12.5px;cursor:pointer;font-weight:500;color:var(--muted)}
+.filters button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.filters button span{opacity:.7;margin-left:3px}
+.qlist{overflow:auto;flex:1;list-style:none;margin:0;padding:6px}
+.qitem{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;width:100%;text-align:left;border:1px solid transparent;border-radius:8px;background:none;padding:9px 10px;cursor:pointer}
+.qitem:hover{background:var(--sunken)}
+.qitem[aria-selected=true]{background:var(--accent-soft);border-color:var(--accent)}
+.qitem .t{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.qitem .t .chip{flex:none}.qitem .nm{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qitem .tx{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bench{display:grid;gap:16px}
+.bench-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.bench-head h2{font-size:18px;margin:0;overflow-wrap:anywhere}
+.player{padding:16px 18px}
+.wave{position:relative;height:104px;border-radius:8px;background:var(--sunken);cursor:pointer;overflow:hidden}
+.wave canvas{display:block;width:100%;height:100%}
+.wave .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
+.transport{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.play{width:42px;height:42px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer}
+.play svg{width:20px;height:20px;fill:currentColor;stroke:none}
+.time{font-variant-numeric:tabular-nums;color:var(--muted)}
+.speed{width:auto;padding:5px 8px}
+.qc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:14px}
+.qc div{background:var(--surface);padding:8px 12px}
+.qc dt{font-size:12px;color:var(--muted)}.qc dd{margin:0;font-weight:600}
+.warns{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card h3{font-size:12.5px;color:var(--muted);font-weight:600;margin:0 0 5px}
+.txt{padding:10px 12px;border-radius:8px;background:var(--sunken);min-height:56px;line-height:1.7;overflow-wrap:anywhere}
+.txt mark{background:var(--warn-soft);color:var(--warn);border-radius:4px;padding:0 3px;font-weight:600}
+.txt.empty{color:var(--faint);font-style:italic}
+.decide{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.decide .push{margin-left:auto}
+.empty-state{padding:48px 24px;text-align:center;color:var(--muted)}
+.empty-state b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.hint{margin-top:12px;display:flex;gap:14px;flex-wrap:wrap;color:var(--faint);font-size:12.5px;margin-top:2px}
+.hint kbd{font:600 11px var(--font);border:1px solid var(--line-strong);border-radius:4px;padding:0 5px;background:var(--surface);color:var(--muted)}
+
+/* export / tts */
+.split{display:flex;height:34px;border-radius:8px;overflow:hidden;gap:2px;margin:6px 0 8px}
+.split div{display:grid;place-items:center;color:#fff;font-weight:600;font-size:12.5px;min-width:0}
+.split .tr{background:var(--accent)}.split .va{background:#d99a1c}.split .te{background:#6b7fae}
+.range{display:grid;gap:14px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.hist{display:grid;gap:10px}
+.hist-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:9px}
+.hist-item b{font-size:15px}
+.counter{font-size:12.5px;color:var(--faint)}
+.samples{display:flex;gap:6px;flex-wrap:wrap}
+.samples button{border:1px solid var(--line-strong);border-radius:20px;background:var(--surface);padding:3px 11px;font-size:12.5px;cursor:pointer;color:var(--muted)}
+.samples button:hover{border-color:var(--accent);color:var(--accent)}
+audio{width:100%}
+.notice{padding:11px 14px;border-radius:9px;background:var(--warn-soft);color:var(--warn);font-size:13px}
+
+/* dialog & toasts */
+dialog{width:min(520px,calc(100% - 28px));border:1px solid var(--line);border-radius:14px;padding:22px;background:var(--surface);color:var(--ink);box-shadow:0 24px 80px #0006}
+dialog::backdrop{background:#0a141bb3}
+dialog h2{font-size:17px;margin-bottom:6px}
+dialog p{margin:0 0 14px;color:var(--muted)}
+dialog .row{justify-content:flex-end;margin-top:16px}
+#toasts{position:fixed;right:18px;bottom:18px;display:grid;gap:8px;z-index:50;width:min(380px,calc(100% - 36px))}
+.toast{padding:11px 14px;border-radius:9px;background:var(--ink);color:var(--surface);box-shadow:0 8px 28px #0004;font-size:13.5px;animation:in .18s ease-out}
+.toast.bad{background:var(--bad);color:#fff}.toast.ok{background:var(--ok);color:#fff}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .7s linear infinite;display:inline-block}
+@keyframes rot{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media(max-width:1100px){.review{grid-template-columns:1fr}.queue{position:static;max-height:360px}.tiles{grid-template-columns:repeat(2,1fr)}.dash-cols{grid-template-columns:1fr}.qc{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:820px){
+  body{grid-template-columns:1fr;padding-bottom:64px}
+  .rail{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;padding:6px;z-index:20;border-top:1px solid #ffffff1a}
+  .brand,.rail-foot{display:none}
+  .nav{grid-auto-flow:column;grid-auto-columns:1fr;width:100%}
+  .nav button{flex-direction:column;gap:2px;font-size:11px;padding:6px 2px;text-align:center;justify-content:center}
+  .nav button[aria-current=page]{box-shadow:inset 0 3px 0 var(--accent)}
+  .nav .badge{position:absolute;margin:0;transform:translate(14px,-4px)}
+  .nav button{position:relative}
+  .form-grid,.cmp,.file{grid-template-columns:1fr}
+  .qc{grid-template-columns:repeat(2,1fr)}
+  main{padding-top:18px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-ear" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2M4 14a2 2 0 012-2h1v6H6a2 2 0 01-2-2zM20 14a2 2 0 00-2-2h-1v6h1a2 2 0 002-2z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+</svg>
+
+<aside class="rail">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f766e"/><path d="M8 16v0M12 11v10M16 6v20M20 10v12M24 14v4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <div><b>VoiceForge</b><small>Dữ liệu giọng nói tiếng Việt</small></div>
+  </div>
+  <nav class="nav" aria-label="Điều hướng chính">
+    <button data-nav="dashboard"><svg class="i"><use href="#i-home"/></svg>Tổng quan</button>
+    <button data-nav="upload"><svg class="i"><use href="#i-up"/></svg>Tải lên</button>
+    <button data-nav="review"><svg class="i"><use href="#i-ear"/></svg>Kiểm duyệt<span class="badge" id="navBadge"></span></button>
+    <button data-nav="metrics"><svg class="i"><use href="#i-chart"/></svg>Chỉ số đánh giá</button>
+    <button data-nav="export"><svg class="i"><use href="#i-box"/></svg>Xuất dataset</button>
+    <button data-nav="tts"><svg class="i"><use href="#i-mic"/></svg>Đọc thử (TTS)</button>
+  </nav>
+  <div class="rail-foot">
+    <button id="keyBtn"><svg class="i"><use href="#i-key"/></svg>Khóa API</button>
+    <div class="health"><span class="dot" id="healthDot"></span><span id="healthTxt">Đang kiểm tra…</span></div>
+  </div>
+</aside>
+
+<main>
+<!-- DASHBOARD -->
+<section class="view" id="v-dashboard">
+  <div class="page-head"><div><h1>Tổng quan</h1><p>Tiến độ của kho dữ liệu: bao nhiêu mẫu đã tải lên, đã qua kiểm tra chất lượng và đã được duyệt để huấn luyện.</p></div>
+    <button class="btn primary" data-go="upload"><svg class="i"><use href="#i-up"/></svg>Tải audio lên</button></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="dash-cols">
+    <div class="card pad"><h2>Quy trình xử lý</h2><div class="bar" id="funnel" role="img" aria-label="Phân bố trạng thái"></div><div class="legend" id="legend"></div><div id="todo"></div></div>
+    <div class="card pad"><h2>Bản xuất gần đây</h2><ul class="list" id="recentExports"></ul></div>
+  </div>
+</section>
+
+<!-- UPLOAD -->
+<section class="view" id="v-upload">
+  <div class="page-head"><div><h1>Tải lên</h1><p>Chọn nhiều file cùng lúc. Bản gốc được lưu bất biến; hệ thống chuẩn hóa sang WAV mono 22,05 kHz rồi kiểm tra chất lượng.</p></div></div>
+  <div class="filters" id="uploadMode" style="margin-bottom:16px" role="group" aria-label="Kiểu file">
+    <button data-mode="clip" aria-pressed="true">Mỗi file là một câu</button><button data-mode="long" aria-pressed="false">File dài, tự động cắt câu</button>
+  </div>
+  <div class="card pad">
+    <h2>Thông tin nguồn (áp dụng cho cả lô)</h2>
+    <div class="form-grid" id="metaForm">
+      <label class="field"><span>Mã người nói</span><input type="text" name="speaker_id" value="speaker-01"></label>
+      <label class="field"><span>Mã phiên thu</span><input type="text" name="session_id" value="session-01"></label>
+      <label class="field"><span>Loại nguồn</span><select name="source_type"><option value="recorded">Tự thu âm</option><option value="licensed_online">Nguồn online có giấy phép</option></select></label>
+      <label class="field"><span>Tham chiếu đồng ý / nguồn</span><input type="text" name="source_ref" value="consent-v1"></label>
+      <label class="field"><span>Giấy phép</span><input type="text" name="license_name" value="private-consent"></label>
+      <label class="field"><span>Ngôn ngữ</span><input type="text" name="locale" value="vi-VN"></label>
+    </div>
+    <p class="small muted" style="margin:12px 0 0">Mọi mẫu trong một phiên thu sẽ rơi vào cùng một tập (train/validation/test), nên hãy giữ mã phiên đúng với thực tế.</p>
+  </div>
+  <div class="card pad" style="margin-top:16px">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Chọn file audio">
+      <svg class="i"><use href="#i-up"/></svg>
+      <b>Kéo thả file audio vào đây hoặc bấm để chọn</b>
+      <span class="small muted" id="dropHint"></span>
+      <input type="file" id="fileInput" multiple accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.opus" hidden>
+    </div>
+    <div class="files" id="files"></div>
+    <div class="row" style="margin-top:16px" id="uploadBar" hidden>
+      <label class="row small muted" style="gap:6px" id="autoBox"><input type="checkbox" id="autoProcess" checked> Tự động kiểm tra chất lượng sau khi tải</label>
+      <span class="grow"></span>
+      <button class="btn ghost" id="clearFiles">Xóa danh sách</button>
+      <button class="btn primary" id="startUpload">Tải lên <span id="uploadCount"></span></button>
+    </div>
+  </div>
+  <div class="card pad" style="margin-top:16px"><h2>File dài đã tải</h2><div class="hist" id="recordings"></div></div>
+  <div class="card pad" style="margin-top:16px"><h2>Các lần thu thập online</h2><div class="hist" id="collections"></div></div>
+</section>
+
+<!-- REVIEW -->
+<section class="view" id="v-review">
+  <div class="page-head"><div><h1>Kiểm duyệt</h1><p>Nghe từng mẫu, đối chiếu với văn bản, rồi quyết định. Chỉ mẫu “Đạt” mới được đưa vào dataset.</p></div>
+    <div class="row"><button class="btn" id="processAll">Kiểm tra chất lượng mẫu mới</button></div></div>
+  <div class="review">
+    <div class="card queue">
+      <div class="queue-head">
+        <input type="search" id="search" placeholder="Tìm tên file, người nói, nội dung…" aria-label="Tìm kiếm">
+        <div class="filters" id="filters"></div>
+      </div>
+      <ul class="qlist" id="qlist" role="listbox" aria-label="Danh sách mẫu"></ul>
+    </div>
+    <div id="bench"></div>
+  </div>
+</section>
+
+<!-- METRICS -->
+<section class="view" id="v-metrics">
+  <div class="page-head"><div><h1>Chỉ số đánh giá</h1><p>Hai nhóm số liệu: chất lượng dữ liệu bạn đang thu thập, và chất lượng giọng đọc của mô hình TTS. Mọi số đều tính từ dữ liệu và lần chạy thật.</p></div></div>
+  <h2 class="sec">Chất lượng dữ liệu</h2>
+  <div class="tiles" id="mRates"></div>
+  <div class="dash-cols">
+    <div class="card pad"><h2>Phân bố thời lượng</h2><div id="mHist"></div><div class="small muted" id="mDur" style="margin-top:10px"></div></div>
+    <div class="card pad"><h2>Cảnh báo tín hiệu</h2><div id="mWarn"></div><h2 style="margin-top:18px">Độ lệch với ASR</h2><div id="mAsr"></div></div>
+  </div>
+  <div class="dash-cols" style="margin-top:16px">
+    <div class="card pad"><h2>Người nói (mẫu đạt)</h2><div id="mSpk"></div></div>
+    <div class="card pad"><h2>Dự kiến chia tập (80/10/10)</h2><div id="mSplit"></div></div>
+  </div>
+  <h2 class="sec" style="margin-top:34px">Đánh giá giọng đọc TTS</h2>
+  <div class="card pad">
+    <p class="muted" style="margin:0 0 14px;max-width:70ch">Mô hình đọc 50 câu chuẩn (thanh điệu, số, ngày giờ, tiền, tên riêng, viết tắt, từ mượn, câu dài, hội thoại). ASR nghe lại và so với câu gốc để tính WER/CER; RTF là thời gian suy luận chia cho thời lượng audio. Điểm tự nhiên (MOS 1–5) do bạn nghe và chấm.</p>
+    <div class="row"><button class="btn primary" id="runBench">Chạy benchmark</button><span class="small muted" id="benchInfo"></span><span class="grow"></span><select id="benchSel" style="width:auto" aria-label="Lần chạy"></select></div>
+    <div id="benchOut" style="margin-top:18px"></div>
+  </div>
+</section>
+
+<!-- EXPORT -->
+<section class="view" id="v-export">
+  <div class="page-head"><div><h1>Xuất dataset</h1><p>Tạo một phiên bản bất biến gồm các mẫu đã “Đạt”, kèm manifest JSONL. Phiên bản đã tạo không thể ghi đè.</p></div></div>
+  <div class="dash-cols">
+    <div class="card pad">
+      <h2>Phiên bản mới</h2>
+      <form id="exportForm" class="range">
+        <label class="field"><span>Tên phiên bản</span><input type="text" name="version" id="exVersion" placeholder="v0.1.0" required pattern="[A-Za-z0-9._\-]+" title="Chỉ dùng chữ, số, dấu chấm, gạch ngang, gạch dưới"></label>
+        <div>
+          <div class="split" id="splitBar" aria-hidden="true"></div>
+          <div class="small muted" id="splitText"></div>
+        </div>
+        <label class="field"><span>Train: <b id="trV"></b></span><input type="range" id="trR" min="50" max="95" value="80"></label>
+        <label class="field"><span>Validation: <b id="vaV"></b></span><input type="range" id="vaR" min="0" max="25" value="10"></label>
+        <div class="notice" id="exWarn" hidden></div>
+        <div class="row"><button class="btn primary" type="submit" id="exBtn">Tạo bản xuất</button><span class="small muted" id="exInfo"></span></div>
+      </form>
+    </div>
+    <div class="card pad"><h2>Lịch sử</h2><div class="hist" id="exHist"></div></div>
+  </div>
+</section>
+
+<!-- TTS -->
+<section class="view" id="v-tts">
+  <div class="page-head"><div><h1>Đọc thử (TTS)</h1><p>Mô hình nền chưa tinh chỉnh, chạy trên CPU. Dùng để nghe thử chất lượng, không phải kết quả huấn luyện từ dữ liệu của bạn.</p></div></div>
+  <div class="card pad">
+    <div class="notice" style="margin-bottom:14px"><span id="ttsModel">Đang tải thông tin model…</span> Lần chạy đầu cần tải mô hình nên sẽ lâu hơn.</div>
+    <form id="ttsForm" class="range">
+      <label class="field"><span>Văn bản tiếng Việt</span><textarea id="ttsText" maxlength="500" required>Xin chào, đây là bản thử nghiệm tổng hợp tiếng nói tiếng Việt.</textarea></label>
+      <div class="row"><div class="samples" id="samples"></div><span class="grow"></span><span class="counter num" id="ttsCount"></span></div>
+      <div class="row"><button class="btn primary" type="submit" id="ttsBtn">Tạo giọng đọc</button><span class="small muted num" id="ttsMetric"></span></div>
+    </form>
+    <div class="hist" id="ttsHist" style="margin-top:18px"></div>
+  </div>
+</section>
+</main>
+
+<dialog id="keyDlg"><form method="dialog" id="keyForm"><h2>Khóa API</h2><p>Chỉ cần khi máy chủ bật <code>VOICEFORGE_API_KEY</code>. Khóa được lưu trong trình duyệt này.</p><label class="field"><span>X-API-Key</span><input type="password" id="keyInput" autocomplete="off"></label><div class="row"><button class="btn" value="cancel" formnovalidate>Hủy</button><button class="btn primary" value="save">Lưu</button></div></form></dialog>
+<dialog id="confirmDlg"><form method="dialog"><h2 id="cfTitle"></h2><p id="cfBody"></p><div class="row"><button class="btn" value="cancel">Giữ lại</button><button class="btn bad" value="ok" id="cfOk"></button></div></form></dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATUS={uploaded:'Mới tải lên',preprocessing:'Đang xử lý',qc_pending:'Chờ duyệt',needs_review:'Cần xem lại',passed:'Đạt',rejected:'Loại'};
+const WARN={too_short:'Quá ngắn',too_long:'Quá dài',not_mono:'Không phải mono',sample_rate_mismatch:'Lệch tần số lấy mẫu',compressed_wav:'WAV nén',near_silence:'Gần như im lặng',clipping:'Bị vỡ tiếng',unreadable_audio:'Không đọc được',cut_in_speech:'Có thể cắt ngang từ',low_snr:'Nhiều tiếng ồn hoặc nhạc nền',no_words:'ASR không nghe được chữ nào'};
+const ORDER=['uploaded','qc_pending','needs_review','passed','rejected'];
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('vf.'+k))??d}catch{return d}},set:(k,v)=>localStorage.setItem('vf.'+k,JSON.stringify(v))};
+const fmtT=s=>{s=Math.max(0,s||0);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+'.'+String(Math.floor(s*10%10))};
+const fmtH=h=>h>=1?h.toFixed(2)+' giờ':(h*60).toFixed(1)+' phút';
+
+/* ---------- api ---------- */
+function toast(msg,kind=''){const t=document.createElement('div');t.className='toast '+kind;t.textContent=msg;$('#toasts').append(t);setTimeout(()=>t.remove(),kind==='bad'?6000:3500)}
+const headers=(extra={})=>{const k=store.get('key','');return k?{...extra,'X-API-Key':k}:extra};
+function detailMsg(d,fallback){if(!d)return fallback;if(typeof d.detail==='string')return d.detail;if(Array.isArray(d.detail))return d.detail.map(x=>(x.loc?.slice(-1)[0]||'')+': '+x.msg).join('; ');return fallback}
+async function raw(url,opt={}){
+  const r=await fetch(url,{...opt,headers:headers(opt.headers)});
+  if(r.status===401){openKey();throw new Error('Cần khóa API hợp lệ.')}
+  if(!r.ok){const d=await r.json().catch(()=>null);throw new Error(detailMsg(d,r.statusText||'Lỗi '+r.status))}
+  return r;
+}
+const api=async(url,opt)=>{const r=await raw(url,opt);return r.status===204?null:r.json()};
+const post=(url,body)=>api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+function confirmBox(title,body,okLabel){return new Promise(res=>{$('#cfTitle').textContent=title;$('#cfBody').textContent=body;$('#cfOk').textContent=okLabel;const d=$('#confirmDlg');d.onclose=()=>res(d.returnValue==='ok');d.showModal()})}
+function openKey(){$('#keyInput').value=store.get('key','');if(!$('#keyDlg').open)$('#keyDlg').showModal()}
+$('#keyBtn').onclick=openKey;
+$('#keyDlg').onclose=()=>{if($('#keyDlg').returnValue==='save'){store.set('key',$('#keyInput').value.trim());toast('Đã lưu khóa API','ok');refreshAll()}};
+
+/* ---------- routing ---------- */
+const views=['dashboard','upload','review','metrics','export','tts'];
+function go(v){if(!views.includes(v))v='dashboard';views.forEach(x=>{$('#v-'+x).classList.toggle('on',x===v)});$$('.nav button').forEach(b=>b.dataset.nav===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);({dashboard:loadDash,upload:loadSources,review:loadReview,metrics:loadMetrics,export:loadExports}[v]||(()=>{}))();window.scrollTo(0,0)}
+$$('[data-nav]').forEach(b=>b.onclick=()=>go(b.dataset.nav));
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
+
+/* ---------- stats / dashboard ---------- */
+let stats=null;
+async function loadStats(){try{stats=await api('/v1/stats');const pend=(stats.by_status.qc_pending||0)+(stats.by_status.needs_review||0);$('#navBadge').textContent=pend||'';return stats}catch(e){toast(e.message,'bad')}}
+async function loadDash(){
+  const s=await loadStats();if(!s)return;
+  const by=s.by_status;
+  $('#tiles').innerHTML=[
+    [s.total,'','Mẫu đã tải lên'],[fmtH(s.total_hours).split(' ')[0],fmtH(s.total_hours).split(' ')[1],'Tổng thời lượng'],
+    [fmtH(s.passed_hours).split(' ')[0],fmtH(s.passed_hours).split(' ')[1],'Thời lượng đã duyệt đạt'],[s.speakers,'',`Người nói · ${s.sessions} phiên thu`]
+  ].map(([v,u,l])=>`<div class="card tile"><div class="v num">${esc(v)}<small>${esc(u)}</small></div><div class="l">${esc(l)}</div></div>`).join('');
+  const keys=[...ORDER,...Object.keys(by).filter(k=>!ORDER.includes(k))].filter(k=>by[k]);
+  $('#funnel').innerHTML=s.total?keys.map(k=>`<i class="s-${k}" style="flex:${by[k]} 1 0" title="${STATUS[k]||k}: ${by[k]}"></i>`).join(''):'';
+  $('#legend').innerHTML=ORDER.map(k=>`<button data-filter="${k}"><span class="sw s-${k}"></span><span>${STATUS[k]} <b class="num">${by[k]||0}</b></span></button>`).join('');
+  const todo=[];
+  if(by.uploaded)todo.push([`${by.uploaded} mẫu chưa kiểm tra chất lượng`,'Kiểm tra ngay','processAll']);
+  const pend=(by.qc_pending||0)+(by.needs_review||0);
+  if(pend)todo.push([`${pend} mẫu đang chờ bạn duyệt`,'Mở hàng đợi','review']);
+  else if(by.passed&&!todo.length)todo.push([`${by.passed} mẫu đạt, sẵn sàng xuất`,'Xuất dataset','export']);
+  if(!s.total)todo.push(['Chưa có dữ liệu. Bắt đầu bằng cách tải audio lên.','Tải lên','upload']);
+  $('#todo').innerHTML=todo.map(([t,b,a])=>`<div class="todo"><span>${esc(t)}</span><button class="btn sm primary" data-act="${a}">${esc(b)}</button></div>`).join('');
+  try{const ex=await api('/v1/datasets/exports');$('#recentExports').innerHTML=ex.length?ex.slice(0,5).map(x=>`<li><span><b>${esc(x.version)}</b><div class="small muted">${x.utterance_count} mẫu · ${fmtH(x.duration_hours)}</div></span><button class="btn sm" data-go="export">Xem</button></li>`).join(''):'<li class="muted">Chưa có bản xuất nào.</li>'}catch{}
+}
+document.addEventListener('click',e=>{
+  const f=e.target.closest('[data-filter]');if(f){reviewState.recording='';reviewState.filter=f.dataset.filter;go('review')}
+  const a=e.target.closest('[data-act]');if(a){if(a.dataset.act==='processAll')processAll();else go(a.dataset.act)}
+});
+
+/* ---------- upload ---------- */
+let queue=[];
+const AUDIO_RE=/\.(wav|mp3|m4a|aac|flac|ogg|opus)$/i;
+for(const el of $$('#metaForm [name]')){const v=store.get('meta',{})[el.name];if(v)el.value=v;el.onchange=()=>store.set('meta',Object.fromEntries($$('#metaForm [name]').map(x=>[x.name,x.value])))}
+const drop=$('#drop');
+drop.onclick=()=>$('#fileInput').click();
+drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#fileInput').click()}};
+['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+$('#fileInput').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+function addFiles(list){let bad=0;for(const f of list){if(!AUDIO_RE.test(f.name)){bad++;continue}queue.push({file:f,text:'',state:'wait',pct:0,err:''})}if(bad)toast(`${bad} file bị bỏ qua vì không phải định dạng audio được hỗ trợ.`,'bad');renderFiles()}
+function renderFiles(){
+  $('#files').innerHTML=queue.map((q,i)=>`<div class="file" data-i="${i}"><div><div class="nm">${esc(q.file.name)}</div><div class="small muted num">${(q.file.size/1048576).toFixed(2)} MB</div></div>
+  <div><textarea ${uploadMode==='long'?'hidden':''} placeholder="Văn bản được đọc trong file này (không bắt buộc, nhưng cần để duyệt đạt)" data-text="${i}" ${q.state!=='wait'&&q.state!=='error'?'disabled':''}>${esc(q.text)}</textarea><div class="prog"><i style="width:${q.pct}%"></i></div></div>
+  <div style="text-align:right;min-width:90px">${q.state==='done'?'<span class="st-done">✓ Đã tải</span>':q.state==='error'?`<div class="st-err small">${esc(q.err)}</div>`:q.state==='up'?'<span class="muted small">Đang tải…</span>':''}${q.state==='wait'||q.state==='error'?`<button class="btn ghost sm" data-rm="${i}">Bỏ</button>`:''}</div></div>`).join('');
+  const waiting=queue.filter(q=>q.state==='wait'||q.state==='error').length;
+  $('#uploadBar').hidden=!queue.length;$('#uploadCount').textContent=waiting?`(${waiting})`:'';$('#startUpload').disabled=!waiting;
+}
+$('#files').addEventListener('input',e=>{const t=e.target.dataset.text;if(t!=null)queue[t].text=e.target.value});
+$('#files').addEventListener('click',e=>{const r=e.target.dataset.rm;if(r!=null){queue.splice(r,1);renderFiles()}});
+$('#clearFiles').onclick=()=>{queue=queue.filter(q=>q.state==='up');renderFiles()};
+function sendOne(q,meta){return new Promise((res,rej)=>{
+  const fd=new FormData();fd.append('audio',q.file);for(const[k,v]of Object.entries(meta))fd.append(k,v);if(q.text.trim()&&uploadMode==='clip')fd.append('reference_text',q.text.trim());
+  const x=new XMLHttpRequest();x.open('POST',uploadMode==='long'?'/v1/recordings':'/v1/utterances');const h=headers();for(const k in h)x.setRequestHeader(k,h[k]);
+  x.upload.onprogress=e=>{if(e.lengthComputable){q.pct=Math.round(e.loaded/e.total*100);const bar=$(`.file[data-i="${queue.indexOf(q)}"] .prog i`);if(bar)bar.style.width=q.pct+'%'}};
+  x.onload=()=>{let d={};try{d=JSON.parse(x.responseText)}catch{}if(x.status===201||x.status===202)res(d);else{if(x.status===401)openKey();rej(new Error(x.status===409?'File này đã tồn tại (trùng checksum).':detailMsg(d,'Lỗi '+x.status)))}};
+  x.onerror=()=>rej(new Error('Mất kết nối tới máy chủ.'));x.send(fd)})}
+$('#startUpload').onclick=async()=>{
+  const meta=Object.fromEntries($$('#metaForm [name]').map(x=>[x.name,x.value.trim()]));
+  for(const k of ['speaker_id','session_id','source_ref','license_name']){if(!meta[k]){toast('Vui lòng điền đủ thông tin nguồn.','bad');return}}
+  const long=uploadMode==='long';$('#startUpload').disabled=true;$$('#uploadMode button').forEach(b=>b.disabled=true);let ok=0,fail=0;
+  for(const q of queue.filter(q=>q.state==='wait'||q.state==='error')){
+    q.state='up';q.pct=0;renderFiles();
+    try{const d=await sendOne(q,meta);q.state='done';q.pct=100;ok++;if(!long&&$('#autoProcess').checked){try{await post(`/v1/utterances/${d.id}/process`)}catch(e){toast('Kiểm tra chất lượng lỗi: '+e.message,'bad')}}}
+    catch(e){q.state='error';q.err=e.message;fail++}
+    renderFiles();
+  }
+  $$('#uploadMode button').forEach(b=>b.disabled=false);
+  toast(`Đã tải ${ok} file${fail?`, ${fail} lỗi`:''}.`,fail?'bad':'ok');loadStats();
+  if(long)loadSources();
+  if(ok&&!fail){queue=[];renderFiles();if(!long)go('review')}
+};
+
+/* ---------- long recordings and collection runs ---------- */
+let uploadMode='clip',recTimer;
+function setMode(m){uploadMode=m;$$('#uploadMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#autoBox').hidden=m==='long';
+  $('#dropHint').textContent=m==='long'?'Tối đa 500 MB và 2 giờ mỗi file · mỗi file chỉ nên có một người nói':'WAV, MP3, M4A/AAC, FLAC, OGG/Opus · tối đa 100 MB mỗi file';renderFiles()}
+$('#uploadMode').onclick=e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)};setMode('clip');
+const REC={queued:'Đang chờ',segmenting:'Đang tìm chỗ cắt',transcribing:'Đang chép lời',done:'Xong',failed:'Lỗi'};
+const RESULT={collected:'đã lấy',skipped:'bỏ qua',rejected:'từ chối',failed:'lỗi',source_failed:'nguồn lỗi'};
+const REASON={already_collected:'đã có',duplicate_audio:'trùng audio',license_unknown:'không rõ giấy phép',license_noncommercial:'chỉ phi thương mại',license_forbids_derivatives:'cấm chỉnh sửa',robots_txt:'robots.txt chặn',unsupported_format:'sai định dạng',too_large:'quá lớn'};
+const counts=(o,names)=>Object.entries(o||{}).map(([k,n])=>`${n} ${names[k]||k}`).join(', ');
+async function loadSources(){
+  clearTimeout(recTimer);
+  try{
+    const [recs,runs]=await Promise.all([api('/v1/recordings'),api('/v1/collections')]);
+    $('#recordings').innerHTML=recs.length?recs.map(r=>{const busy=!['done','failed'].includes(r.status);
+      return `<div class="hist-item"><div><b>${esc(r.original_filename)}</b> <span class="chip ${r.status==='done'?'passed':r.status==='failed'?'rejected':'qc_pending'}">${busy?'<span class="spin" style="width:10px;height:10px"></span> ':''}${REC[r.status]||esc(r.status)}</span>
+      <div class="small muted num">${r.duration_sec!=null?fmtH(r.duration_sec/3600)+' · ':''}${r.clip_count?`${r.clip_count} clip · ${r.drafted} đã có lời nháp · `:''}${esc(r.speaker_id)}</div>${r.error?`<div class="small st-err">${esc(r.error)}</div>`:''}
+      ${r.status==='transcribing'?`<div class="prog"><i style="width:${r.drafted/Math.max(1,r.clip_count)*100}%"></i></div>`:''}</div>
+      <div class="row">${r.clip_count?`<button class="btn sm primary" data-rec="${r.id}" data-name="${esc(r.original_filename)}">Duyệt clip</button>`:''}${r.status==='failed'?`<button class="btn sm" data-retry="${r.id}">Chạy tiếp</button>`:''}${busy?'':`<button class="btn sm ghost" data-delrec="${r.id}" data-name="${esc(r.original_filename)}">Xóa</button>`}</div></div>`}).join(''):'<div class="muted">Chưa có. Chọn “File dài, tự động cắt câu” ở trên rồi tải file lên.</div>';
+    $('#collections').innerHTML=runs.length?runs.map(c=>`<div class="hist-item"><div><b>${new Date(c.started_at).toLocaleString('vi-VN')}</b><div class="small muted">${esc(counts(c.results,RESULT)||'không có file nào')}${Object.keys(c.reasons).length?' · lý do: '+esc(counts(c.reasons,REASON)):''}</div></div></div>`).join(''):'<div class="muted">Chưa chạy lần nào. Dùng lệnh <code>voiceforge collect sources.toml</code>.</div>';
+    if(recs.some(r=>!['done','failed'].includes(r.status))&&$('#v-upload').classList.contains('on'))recTimer=setTimeout(loadSources,2000);
+  }catch(e){toast(e.message,'bad')}
+}
+$('#recordings').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.rec){Object.assign(reviewState,{recording:b.dataset.rec,recName:b.dataset.name,filter:'',q:'',sel:null});$('#search').value='';go('review')}
+  try{
+    if(b.dataset.retry){b.disabled=true;await post(`/v1/recordings/${b.dataset.retry}/segment`);loadSources()}
+    if(b.dataset.delrec&&await confirmBox('Xóa file dài này?',`“${b.dataset.name}” và mọi clip đã cắt từ nó sẽ bị xóa vĩnh viễn, kể cả clip đã duyệt. Không thể hoàn tác.`,'Xóa vĩnh viễn')){await api(`/v1/recordings/${b.dataset.delrec}`,{method:'DELETE'});toast('Đã xóa file dài và các clip');if(reviewState.recording===b.dataset.delrec)reviewState.recording='';loadSources()}
+  }catch(err){toast(err.message,'bad');loadSources()}
+};
+
+/* ---------- review ---------- */
+const reviewState={recording:'',recName:'',filter:'',q:'',items:[],sel:null,counts:{}};
+let searchT;
+$('#search').oninput=e=>{clearTimeout(searchT);searchT=setTimeout(()=>{reviewState.q=e.target.value;loadReview(true)},250)};
+async function loadReview(keepSel){
+  const rs=reviewState;const s=await loadStats();if(!s)return;rs.counts=s.by_status;
+  try{const p=new URLSearchParams({limit:500});if(rs.recording)p.set('recording_id',rs.recording);if(rs.filter)p.set('status_filter',rs.filter);if(rs.q.trim())p.set('q',rs.q.trim());rs.items=await api('/v1/utterances?'+p)}catch(e){toast(e.message,'bad');return}
+  renderFilters();
+  if(!rs.items.find(x=>x.id===rs.sel))rs.sel=rs.items[0]?.id||null;
+  renderQueue();showItem();
+}
+function renderFilters(){const rs=reviewState,c=rs.counts;const tabs=[['','Tất cả'],...ORDER.map(k=>[k,STATUS[k]])];
+  $('#filters').innerHTML=tabs.map(([k,l])=>`<button data-f="${k}" aria-pressed="${rs.filter===k}">${l}<span class="num">${rs.recording?'':k===''?stats.total:(c[k]||0)}</span></button>`).join('')+(rs.recording?`<button data-norec aria-pressed="true" title="Bỏ lọc theo file dài">${esc(rs.recName)} ✕</button>`:'')}
+$('#filters').onclick=e=>{if(e.target.closest('[data-norec]')){reviewState.recording='';loadReview();return}const b=e.target.closest('[data-f]');if(b){reviewState.filter=b.dataset.f;loadReview()}};
+function renderQueue(){
+  const rs=reviewState;
+  $('#qlist').innerHTML=rs.items.length?rs.items.map(x=>`<li><button class="qitem" role="option" data-id="${x.id}" aria-selected="${x.id===rs.sel}"><span class="t"><span class="nm">${esc(x.original_filename)}</span><span class="chip ${x.status}">${STATUS[x.status]||esc(x.status)}</span></span><span class="tx">${esc(x.approved_text||x.reference_text||(x.asr_hypothesis?'Nháp: '+x.asr_hypothesis:'Chưa có văn bản'))}</span><span class="small faint num">${x.duration_sec!=null?x.duration_sec.toFixed(1)+' s · ':''}${esc(x.speaker_id)}${x.qc?.warnings?.length?' · ⚠ '+x.qc.warnings.length:''}${x.asr_wer!=null?' · WER '+Math.round(x.asr_wer*100)+'%':''}</span></button></li>`).join(''):`<li class="empty-state"><b>${rs.q||rs.filter?'Không có mẫu phù hợp':'Chưa có mẫu nào'}</b>${rs.q||rs.filter?'Thử bỏ bộ lọc hoặc đổi từ khóa.':'Tải audio lên để bắt đầu.'}</li>`;
+}
+$('#qlist').onclick=e=>{const b=e.target.closest('[data-id]');if(b){reviewState.sel=b.dataset.id;renderQueue();showItem()}};
+
+/* waveform + audio */
+const player={audio:new Audio(),url:null,peaks:null,token:0,loading:false};
+player.audio.preload='auto';
+let actx;
+async function loadAudio(id){
+  const tok=++player.token;player.peaks=null;player.loading=true;
+  if(player.url){URL.revokeObjectURL(player.url);player.url=null}player.audio.pause();drawWave();
+  try{
+    const r=await raw(`/v1/utterances/${id}/audio`);const buf=await r.arrayBuffer();if(tok!==player.token)return;
+    player.url=URL.createObjectURL(new Blob([buf],{type:r.headers.get('content-type')||'audio/wav'}));player.audio.src=player.url;
+    try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const dec=await actx.decodeAudioData(buf.slice(0));if(tok!==player.token)return;
+      const ch=dec.getChannelData(0),n=Math.min(900,Math.max(60,Math.floor(dec.duration*40))),step=Math.max(1,Math.floor(ch.length/n)),p=[];
+      for(let i=0;i<n;i++){let m=0;for(let j=i*step;j<Math.min(ch.length,(i+1)*step);j+=Math.max(1,step>>6))m=Math.max(m,Math.abs(ch[j]));p.push(m)}
+      const mx=Math.max(...p,.001);player.peaks=p.map(v=>v/mx)}catch{player.peaks=[]}
+  }catch(e){if(tok===player.token){player.peaks=null;player.error=e.message}}
+  if(tok===player.token){player.loading=false;drawWave();updateTime()}
+}
+function drawWave(){
+  const c=$('#waveCv');if(!c)return;const dpr=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
+  const cs=getComputedStyle(document.documentElement),off=cs.getPropertyValue('--wave').trim(),on=cs.getPropertyValue('--wave-on').trim();
+  const p=player.peaks;const msg=$('#waveMsg');if(msg)msg.textContent=player.loading?'Đang tải audio…':(!p&&player.error?'Không tải được audio: '+player.error:'');if(msg)msg.style.display=msg.textContent?'grid':'none';
+  if(!p||!p.length){g.fillStyle=off;g.fillRect(0,h/2-1,w,2);return}
+  const d=player.audio.duration||1,frac=Math.min(1,player.audio.currentTime/d),bw=w/p.length;
+  p.forEach((v,i)=>{const bh=Math.max(2,v*(h-14));g.fillStyle=(i+.5)/p.length<=frac?on:off;g.beginPath();g.roundRect(i*bw+.5,(h-bh)/2,Math.max(1,bw-1.5),bh,1.5);g.fill()});
+  g.fillStyle=on;g.fillRect(Math.min(w-2,frac*w),0,2,h);
+}
+function updateTime(){const t=$('#timeTxt');if(t)t.textContent=`${fmtT(player.audio.currentTime)} / ${fmtT(player.audio.duration||0)}`;const b=$('#playBtn');if(b)b.innerHTML=player.audio.paused?'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';if(b)b.setAttribute('aria-label',player.audio.paused?'Phát':'Tạm dừng')}
+player.audio.addEventListener('timeupdate',()=>{drawWave();updateTime()});['play','pause','ended','loadedmetadata'].forEach(n=>player.audio.addEventListener(n,()=>{drawWave();updateTime()}));
+function togglePlay(){if(!player.audio.src)return;player.audio.paused?player.audio.play().catch(()=>{}):player.audio.pause()}
+addEventListener('resize',drawWave);
+
+/* word diff */
+const norm=w=>w.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+const words=s=>(s||'').split(/\s+/).filter(Boolean);
+function diff(a,b){ // a=reference words, b=hypothesis words → returns {aMiss:Set,bExtra:Set,wer}
+  const A=a.map(norm),B=b.map(norm),n=A.length,m=B.length,L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const aOk=new Set(),bOk=new Set();let i=0,j=0;while(i<n&&j<m){if(A[i]===B[j]){aOk.add(i);bOk.add(j);i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+  return {aOk,bOk,common:aOk.size,wer:n?Math.max(0,1-aOk.size/Math.max(n,1)):0}}
+function marked(ws,ok){return ws.map((w,i)=>ok.has(i)?esc(w):`<mark>${esc(w)}</mark>`).join(' ')}
+
+function cur(){return reviewState.items.find(x=>x.id===reviewState.sel)}
+function showItem(){
+  const x=cur(),bench=$('#bench');
+  if(!x){player.audio.pause();player.token++;bench.innerHTML=`<div class="card empty-state"><b>Chưa chọn mẫu nào</b>Chọn một mẫu ở danh sách bên trái, hoặc tải audio lên.</div>`;return}
+  const warns=x.qc?.warnings||[],qc=x.qc||{};
+  const ref=words(x.reference_text),asr=words(x.asr_hypothesis);let cmp='';
+  if(x.asr_hypothesis){const d=diff(ref,asr);cmp=ref.length?`<div class="cmp"><div><h3>Văn bản tham chiếu</h3><div class="txt">${marked(ref,d.aOk)}</div></div><div><h3>ASR nghe được · WER ${Math.round((x.asr_wer??(1-d.common/Math.max(ref.length,1)))*100)}%${x.asr_cer!=null?' · CER '+Math.round(x.asr_cer*100)+'%':''}</h3><div class="txt">${marked(asr,d.bOk)}</div></div></div>`:`<div><h3>ASR nghe được</h3><div class="txt">${esc(x.asr_hypothesis)}</div></div>`}
+  bench.innerHTML=`<div class="bench">
+  <div class="card pad"><div class="bench-head"><div><h2>${esc(x.original_filename)}</h2><div class="small muted">${esc(x.speaker_id)} · ${esc(x.session_id)} · ${esc(x.source_type==='recorded'?'tự thu':'nguồn online')} · ${esc(x.license_name)}${x.start_sec!=null?` · đoạn ${fmtT(x.start_sec)}–${fmtT(x.end_sec)}`:''}${qc.segment?.snr_db!=null?` · SNR ${qc.segment.snr_db} dB`:''}</div></div><span class="chip ${x.status}">${STATUS[x.status]||esc(x.status)}</span></div></div>
+  <div class="card player"><div class="wave" id="wave"><canvas id="waveCv"></canvas><div class="msg" id="waveMsg"></div></div>
+    <div class="transport"><button class="play" id="playBtn" aria-label="Phát"></button><span class="time" id="timeTxt">0:00.0 / 0:00.0</span><span class="grow"></span><label class="row small muted" style="gap:6px">Tốc độ <select class="speed" id="speed">${[.75,1,1.25,1.5].map(v=>`<option value="${v}" ${v===1?'selected':''}>${v}×</option>`).join('')}</select></label></div>
+    ${x.duration_sec!=null?`<dl class="qc" style="margin-bottom:0"><div><dt>Thời lượng</dt><dd class="num">${x.duration_sec.toFixed(2)} s</dd></div><div><dt>Tần số lấy mẫu</dt><dd class="num">${(x.sample_rate_hz/1000).toFixed(2)} kHz</dd></div><div><dt>Kênh</dt><dd>${x.channels===1?'Mono':x.channels+' kênh'}</dd></div><div><dt>Đỉnh âm</dt><dd class="num">${qc.peak_ratio!=null?Math.round(qc.peak_ratio*100)+'%':'—'}</dd></div><div><dt>Vỡ tiếng</dt><dd class="num">${qc.clipping_ratio!=null?(qc.clipping_ratio*100).toFixed(2)+'%':'—'}</dd></div></dl>
+    <div class="warns">${warns.length?warns.map(w=>`<span class="chip warn">⚠ ${esc(WARN[w]||w)}</span>`).join(''):'<span class="chip clean">✓ Đạt kiểm tra tín hiệu</span>'}${qc.error?`<span class="small muted">${esc(qc.error)}</span>`:''}</div>`:`<div class="notice" style="margin-top:14px">Mẫu này chưa được kiểm tra chất lượng. <button class="btn sm" id="procBtn" style="margin-left:8px">Kiểm tra ngay</button></div>`}
+  </div>
+  <div class="card pad"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Văn bản</h2><button class="btn sm" id="asrBtn">${x.asr_hypothesis?'Chạy lại ASR':'Nhờ ASR nghe thử'}</button></div>
+    ${cmp||(x.reference_text?`<div><h3 class="small muted" style="margin:0 0 5px;font-weight:600">Văn bản tham chiếu</h3><div class="txt">${esc(x.reference_text)}</div></div>`:'<div class="txt empty">Chưa có văn bản tham chiếu. Hãy nhập văn bản duyệt bên dưới hoặc nhờ ASR gợi ý.</div>')}
+    <label class="field" style="margin-top:14px"><span>Văn bản được duyệt (sẽ xuất vào dataset)</span><textarea id="apText">${esc(x.approved_text||x.reference_text||x.asr_hypothesis||'')}</textarea></label>${!x.approved_text&&!x.reference_text&&x.asr_hypothesis?'<p class="small" style="margin:6px 0 0;color:var(--warn)">Đây là bản nháp do ASR chép. Hãy nghe và sửa trước khi bấm Đạt.</p>':''}
+    ${x.asr_hypothesis?`<div class="row" style="margin-top:6px"><button class="btn sm ghost" id="useAsr">Dùng nội dung ASR</button></div>`:''}
+    <label class="field" style="margin-top:10px"><span>Ghi chú / lý do</span><input type="text" id="apReason" value="${esc(x.review_reason||'')}" placeholder="Ví dụ: có tiếng ồn nền, đọc sai từ…"></label>
+    <div class="decide"><button class="btn ok" id="dPass">Đạt <kbd>P</kbd></button><button class="btn warn" id="dReview">Cần xem lại <kbd>N</kbd></button><button class="btn bad" id="dReject">Loại <kbd>R</kbd></button><span class="push"></span><button class="btn ghost sm" id="dDelete"><svg class="i"><use href="#i-trash"/></svg>Xóa mẫu</button></div>
+    <div class="hint"><span><kbd>Space</kbd> phát/dừng</span><span><kbd>J</kbd>/<kbd>K</kbd> mẫu sau/trước</span><span><kbd>⌘</kbd>+<kbd>Enter</kbd> đạt và chuyển tiếp</span></div>
+  </div></div>`;
+  $('#wave').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();if(player.audio.duration){player.audio.currentTime=(e.clientX-r.left)/r.width*player.audio.duration}};
+  $('#playBtn').onclick=togglePlay;$('#speed').onchange=e=>player.audio.playbackRate=+e.target.value;player.audio.playbackRate=1;
+  $('#asrBtn').onclick=()=>runAsr(x);$('#useAsr')&&($('#useAsr').onclick=()=>{$('#apText').value=x.asr_hypothesis});
+  $('#procBtn')&&($('#procBtn').onclick=async e=>{e.target.disabled=true;await processOne(x.id);await loadReview()});
+  for(const[id,d]of[['dPass','passed'],['dReview','needs_review'],['dReject','rejected']])$('#'+id).onclick=()=>decide(d);
+  $('#dDelete').onclick=()=>removeItem(x);
+  loadAudio(x.id);updateTime();
+}
+async function processOne(id){try{await post(`/v1/utterances/${id}/process`);return true}catch(e){toast(e.message,'bad');return false}}
+async function runAsr(x){const b=$('#asrBtn');b.disabled=true;b.innerHTML='<span class="spin"></span> ASR đang chạy…';toast('ASR đang chạy; lần đầu cần tải mô hình nên có thể mất vài phút.');
+  try{await post(`/v1/utterances/${x.id}/asr`);toast('ASR hoàn tất','ok');await loadReview(true)}catch(e){toast(e.message,'bad');b.disabled=false;b.textContent='Nhờ ASR nghe thử'}}
+async function decide(decision,advance=true){
+  const x=cur();if(!x)return;const text=$('#apText').value.trim(),reason=$('#apReason').value.trim();
+  if(decision==='passed'&&!text){toast('Mẫu “Đạt” cần có văn bản được duyệt.','bad');$('#apText').focus();return}
+  const idx=reviewState.items.findIndex(i=>i.id===x.id);
+  try{await api(`/v1/utterances/${x.id}/review`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision,approved_text:text||null,reason:reason||null})});
+    toast({passed:'Đã duyệt: Đạt',rejected:'Đã loại mẫu',needs_review:'Đã đánh dấu cần xem lại'}[decision],decision==='rejected'?'':'ok');
+    const nextId=reviewState.items[idx+1]?.id||reviewState.items[idx-1]?.id;
+    await loadReview();if(advance&&reviewState.filter&&nextId&&reviewState.items.find(i=>i.id===nextId))reviewState.sel=nextId;else if(advance&&!reviewState.filter&&reviewState.items[idx+1])reviewState.sel=reviewState.items[idx+1].id;
+    renderQueue();showItem();$('.qitem[aria-selected=true]')?.scrollIntoView({block:'nearest'});
+  }catch(e){toast(e.message,'bad')}
+}
+async function removeItem(x){
+  if(!await confirmBox('Xóa mẫu này?',`“${x.original_filename}” sẽ bị xóa vĩnh viễn cùng file gốc và bản đã chuẩn hóa. Dùng khi người nói rút lại sự đồng ý. Không thể hoàn tác.`,'Xóa vĩnh viễn'))return;
+  try{await api(`/v1/utterances/${x.id}`,{method:'DELETE'});toast('Đã xóa mẫu và toàn bộ file liên quan');reviewState.sel=null;loadReview()}catch(e){toast(e.message,'bad')}
+}
+async function processAll(){
+  try{const list=await api('/v1/utterances?status_filter=uploaded&limit=500');if(!list.length){toast('Không có mẫu nào cần kiểm tra.');return}
+    toast(`Đang kiểm tra ${list.length} mẫu…`);let ok=0;for(const x of list){if(await processOne(x.id))ok++}
+    toast(`Đã kiểm tra ${ok}/${list.length} mẫu`,'ok');if($('#v-review').classList.contains('on'))loadReview();else loadDash()}catch(e){toast(e.message,'bad')}
+}
+$('#processAll').onclick=processAll;
+document.addEventListener('keydown',e=>{
+  if(!$('#v-review').classList.contains('on')||document.querySelector('dialog[open]'))return;
+  const t=e.target,typing=/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable;
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();decide('passed');return}
+  if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(k===' '&&t.tagName!=='BUTTON'){e.preventDefault();togglePlay()}
+  else if(k==='j'||k==='k'){const i=reviewState.items.findIndex(x=>x.id===reviewState.sel),n=reviewState.items[i+(k==='j'?1:-1)];if(n){reviewState.sel=n.id;renderQueue();showItem();$('.qitem[aria-selected=true]')?.scrollIntoView({block:'nearest'})}}
+  else if(k==='p')decide('passed');else if(k==='n')decide('needs_review');else if(k==='r')decide('rejected');
+});
+
+/* ---------- metrics ---------- */
+const pct=v=>v==null?'—':Math.round(v*100)+'%';
+const stat=(o,f=2)=>o?`TB ${o.mean.toFixed(f)} · trung vị ${o.median.toFixed(f)} · p95 ${o.p95.toFixed(f)}`:'Chưa có dữ liệu';
+async function loadMetrics(){
+  try{const m=await api('/v1/metrics'),r=m.rates,t=m.totals;
+    $('#mRates').innerHTML=[[pct(r.qc_clean_rate),'Mẫu qua kiểm tra tín hiệu sạch'],[pct(r.review_progress),`Tiến độ duyệt (${t.reviewed}/${t.utterances})`],[pct(r.acceptance_rate),'Tỷ lệ mẫu được duyệt Đạt'],[pct(r.transcript_coverage),'Mẫu đã có văn bản']].map(([v,l])=>`<div class="card tile"><div class="v num">${v}</div><div class="l">${l}</div></div>`).join('');
+    const mx=Math.max(1,...m.duration_histogram.map(b=>b.count));
+    $('#mHist').innerHTML=m.duration_histogram.map(b=>`<div class="hbar"><span>${b.label}</span><i style="width:${b.count/mx*100}%"></i><span class="num">${b.count}</span></div>`).join('');
+    $('#mDur').innerHTML=`Thời lượng (giây): ${stat(m.duration_sec)}<br>Tốc độ đọc (ký tự/giây): ${stat(m.speech_rate_chars_per_sec,1)}${m.speech_rate_outliers?` · <b>${m.speech_rate_outliers}</b> mẫu ngoài khoảng 6–25 (nghi lệch văn bản)`:''}`;
+    $('#mWarn').innerHTML=m.qc_warnings.length?`<table class="tbl"><tbody>${m.qc_warnings.map(w=>`<tr><td>${esc(WARN[w.code]||w.code)}</td><td class="n">${w.count}</td></tr>`).join('')}</tbody></table>`:'<div class="muted">Không có cảnh báo nào.</div>';
+    const a=m.asr_agreement;$('#mAsr').innerHTML=a.evaluated?`<table class="tbl"><tbody><tr><td>Mẫu đã chạy ASR</td><td class="n">${a.evaluated}</td></tr><tr><td>WER trung bình</td><td class="n">${pct(a.wer.mean)}</td></tr><tr><td>CER trung bình</td><td class="n">${pct(a.cer?.mean)}</td></tr><tr><td>WER &gt; ${Math.round(a.threshold*100)}% (nên nghe lại)</td><td class="n">${a.high_disagreement}</td></tr></tbody></table><p class="small muted" style="margin:8px 0 0">ASR cũng có thể sai, nên WER cao chỉ là tín hiệu để nghe lại, không kết luận văn bản sai.</p>`:'<div class="muted">Chưa chạy ASR trên mẫu nào. Mở một mẫu trong Kiểm duyệt và bấm “Nhờ ASR nghe thử”.</div>';
+    $('#mSpk').innerHTML=m.speakers.length?`<table class="tbl"><thead><tr><th>Mã</th><th class="n">Mẫu</th><th class="n">Giờ</th></tr></thead><tbody>${m.speakers.map(s=>`<tr><td>${esc(s.speaker_id)}</td><td class="n">${s.utterances}</td><td class="n">${s.hours.toFixed(3)}</td></tr>`).join('')}</tbody></table>`:'<div class="muted">Chưa có mẫu đạt.</div>';
+    const sp=m.split_preview;$('#mSplit').innerHTML=Object.keys(sp.counts).length?`<table class="tbl"><thead><tr><th>Tập</th><th class="n">Mẫu</th><th class="n">Giờ</th></tr></thead><tbody>${['train','validation','test'].map(k=>`<tr><td>${k}</td><td class="n">${sp.counts[k]||0}</td><td class="n">${(sp.hours[k]||0).toFixed(3)}</td></tr>`).join('')}</tbody></table><p class="small muted" style="margin:8px 0 0">Chia theo phiên thu (${t.sessions} phiên) nên tỷ lệ thực tế lệch khi có ít phiên.</p>`:'<div class="muted">Chưa có mẫu đạt để chia.</div>';
+  }catch(e){toast(e.message,'bad')}
+  loadBenchList();
+}
+let benchRuns=[],curRun=null;
+async function loadBenchList(selectId){
+  try{benchRuns=await api('/v1/tts/benchmarks')}catch{benchRuns=[]}
+  $('#benchSel').innerHTML=benchRuns.length?benchRuns.map(r=>`<option value="${r.id}">${esc(r.name)} · ${new Date(r.created_at*1000).toLocaleString('vi-VN')}</option>`).join(''):'';
+  $('#benchSel').hidden=!benchRuns.length;
+  const id=selectId||benchRuns[0]?.id;
+  if(id){$('#benchSel').value=id;try{curRun=await api('/v1/tts/benchmarks/'+id);renderRun()}catch(e){toast(e.message,'bad')}}
+  else $('#benchOut').innerHTML='<div class="muted">Chưa có lần đánh giá nào. Bấm “Chạy benchmark” để đo mô hình hiện tại.</div>';
+}
+$('#benchSel').onchange=e=>loadBenchList(e.target.value);
+function renderRun(){
+  const r=curRun,s=r.summary,tile=(v,l)=>`<div class="card tile"><div class="v num">${v}</div><div class="l">${l}</div></div>`;
+  $('#benchOut').innerHTML=`<div class="tiles">${tile(pct(s.wer?.mean),'WER trung bình (thấp hơn là tốt)')}${tile(pct(s.cer?.mean),'CER trung bình')}${tile(s.rtf?s.rtf.mean.toFixed(2):'—','RTF trung bình (&lt;1 là nhanh hơn thời gian thực)')}${tile(s.mos?s.mos.mean.toFixed(2)+'<small>/5</small>':'—',s.mos?`MOS từ ${s.mos.rated}/${s.count} câu bạn đã chấm`:'MOS: hãy nghe và chấm điểm bên dưới')}</div>
+  <div class="small muted" style="margin-bottom:12px">TTS: ${esc(r.tts_model)} · ASR: ${esc(r.asr_model)} · ${esc(r.device)} · tổng ${r.wall_sec}s · chuẩn hóa: ${esc(r.normalization)}</div>
+  <table class="tbl"><thead><tr><th>Nhóm câu</th><th class="n">Số câu</th><th class="n">WER</th><th class="n">CER</th><th class="n">RTF</th></tr></thead><tbody>${s.by_category.map(c=>`<tr><td>${esc(c.category)}</td><td class="n">${c.count}</td><td class="n">${pct(c.wer)}</td><td class="n">${pct(c.cer)}</td><td class="n">${c.rtf.toFixed(2)}</td></tr>`).join('')}</tbody></table>
+  <h3 style="margin:20px 0 0;font-size:14px;color:var(--ink)">Nghe và chấm điểm tự nhiên (1 = rất kém, 5 = như người thật)</h3>
+  ${r.items.map((i,n)=>`<div class="bitem"><div><b>${esc(i.text)}</b> <span class="chip">${esc(i.category)}</span></div><div class="small muted">ASR nghe được: ${esc(i.asr_text||'(trống)')} · WER ${pct(i.wer)} · CER ${pct(i.cer)} · RTF ${i.rtf.toFixed(2)}</div><div class="row"><audio controls preload="none" data-src="${esc(i.audio_url)}"></audio><span class="mos" data-n="${n}" role="group" aria-label="Điểm MOS">${[1,2,3,4,5].map(v=>`<button type="button" data-v="${v}" aria-pressed="${i.mos===v}">${v}</button>`).join('')}</span></div></div>`).join('')}`;
+  $$('#benchOut audio').forEach(async a=>{try{const b=await (await raw(a.dataset.src)).blob();a.src=URL.createObjectURL(b)}catch{}});
+}
+$('#benchOut').onclick=async e=>{const b=e.target.closest('.mos button');if(!b||!curRun)return;const n=b.parentElement.dataset.n,v=+b.dataset.v,cur=curRun.items[n].mos===v?0:v;
+  try{curRun=await api(`/v1/tts/benchmarks/${curRun.id}/ratings`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({ratings:{[n]:cur}})});renderRun()}catch(err){toast(err.message,'bad')}};
+$('#runBench').onclick=async()=>{const b=$('#runBench');b.disabled=true;b.innerHTML='<span class="spin"></span> Đang đánh giá…';$('#benchInfo').textContent='Mỗi câu chạy TTS rồi ASR; lần đầu cần tải mô hình nên có thể mất vài phút. Đừng đóng trang.';
+  try{const r=await post('/v1/tts/benchmarks',{name:'Benchmark '+new Date().toLocaleDateString('vi-VN')});toast('Hoàn tất đánh giá','ok');await loadBenchList(r.id)}catch(e){toast(e.message,'bad')}finally{b.disabled=false;b.textContent='Chạy benchmark';$('#benchInfo').textContent=''}};
+
+/* ---------- export ---------- */
+function splitView(){const tr=+$('#trR').value,va=+$('#vaR').value,te=100-tr-va;$('#trV').textContent=tr+'%';$('#vaV').textContent=va+'%';
+  $('#splitBar').innerHTML=`<div class="tr" style="flex:${tr}">Train ${tr}%</div>${va?`<div class="va" style="flex:${va}">${va}%</div>`:''}${te>0?`<div class="te" style="flex:${te}">${te}%</div>`:''}`;
+  $('#splitText').textContent=`Train ${tr}% · Validation ${va}% · Test ${te}%. Việc chia theo phiên thu nên tỷ lệ thực tế sẽ lệch khi có ít phiên.`;
+  $('#exBtn').disabled=te<=0;return{tr,va,te}}
+$('#trR').oninput=$('#vaR').oninput=splitView;
+async function loadExports(){
+  splitView();const s=await loadStats();const ex=await api('/v1/datasets/exports').catch(()=>[]);
+  const passed=s?.by_status?.passed||0;
+  $('#exInfo').textContent=`${passed} mẫu đạt (${fmtH(s?.passed_hours||0)}) sẽ được đưa vào.`;
+  $('#exBtn').title=passed?'':'Chưa có mẫu nào đạt';
+  const sessions=s?.sessions||0;const w=$('#exWarn');
+  w.hidden=!(passed&&sessions<3);w.textContent=sessions<3?`Mới có ${sessions} phiên thu. Vì chia theo phiên, tập validation/test có thể trống. Hãy thu thêm phiên khác nhau nếu cần các tập này.`:'';
+  if(!$('#exVersion').value){const last=ex[0]?.version.match(/^v(\d+)\.(\d+)\.(\d+)$/);$('#exVersion').value=last?`v${last[1]}.${+last[2]+1}.0`:'v0.1.0'}
+  $('#exHist').innerHTML=ex.length?ex.map(x=>`<div class="hist-item"><div><b>${esc(x.version)}</b><div class="small muted num">${x.utterance_count} mẫu · ${fmtH(x.duration_hours)} · ${Object.entries(x.split_counts||{}).map(([k,v])=>k+' '+v).join(' / ')||'trống'}</div><div class="small faint">${new Date(x.created_at*1000).toLocaleString('vi-VN')}</div></div><button class="btn sm" data-dl="${esc(x.version)}"><svg class="i"><use href="#i-dl"/></svg>Manifest</button></div>`).join(''):'<div class="muted">Chưa có bản xuất nào. Duyệt một số mẫu “Đạt” rồi tạo bản đầu tiên.</div>';
+}
+$('#exHist').onclick=async e=>{const b=e.target.closest('[data-dl]');if(!b)return;try{const r=await raw(`/v1/datasets/exports/${encodeURIComponent(b.dataset.dl)}/manifest`);const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download=b.dataset.dl+'-manifest.jsonl';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(err){toast(err.message,'bad')}};
+$('#exportForm').onsubmit=async e=>{e.preventDefault();const{tr,va}=splitView();const b=$('#exBtn');b.disabled=true;
+  try{const x=await post('/v1/datasets/exports',{version:$('#exVersion').value.trim(),train_ratio:tr/100,validation_ratio:va/100});toast(`Đã xuất ${x.utterance_count} mẫu (${fmtH(x.duration_hours)}) · ${x.version}`,'ok');$('#exVersion').value='';loadExports()}
+  catch(err){toast(err.message==='Dataset version already exists'?'Phiên bản này đã tồn tại. Hãy chọn tên khác.':err.message,'bad')}finally{b.disabled=false}};
+
+/* ---------- tts ---------- */
+const SAMPLES=['Xin chào, tôi là trợ lý đọc tiếng Việt.','Hà Nội mùa thu, trời se lạnh và rất đẹp.','Hôm nay bạn đã uống đủ nước chưa?','Ngày 25/12/2026, vé giá 150.000đ, mở cửa lúc 8h30 tại TP.HCM.'];
+$('#samples').innerHTML=SAMPLES.map((s,i)=>`<button type="button" data-s="${i}">${esc(s.slice(0,22))}…</button>`).join('');
+$('#samples').onclick=e=>{const b=e.target.closest('[data-s]');if(b){$('#ttsText').value=SAMPLES[b.dataset.s];cnt()}};
+const cnt=()=>$('#ttsCount').textContent=`${$('#ttsText').value.length}/500`;$('#ttsText').oninput=cnt;cnt();
+$('#ttsForm').onsubmit=async e=>{e.preventDefault();const b=$('#ttsBtn'),text=$('#ttsText').value.trim();b.disabled=true;b.innerHTML='<span class="spin"></span> Đang tạo…';$('#ttsMetric').textContent='';
+  try{const x=await post('/v1/tts/synthesize',{text});const r=await raw(x.audio_url),u=URL.createObjectURL(await r.blob());
+    $('#ttsMetric').textContent=`${x.duration_sec}s audio · suy luận ${x.inference_sec}s · RTF ${x.rtf}`;
+    const el=document.createElement('div');el.className='hist-item';el.style.gridTemplateColumns='1fr';el.innerHTML=`<div class="small">${esc(text)}</div><div class="small muted">Đọc là: ${esc(x.spoken_text)}</div><audio controls src="${u}"></audio>`;$('#ttsHist').prepend(el);el.querySelector('audio').play().catch(()=>{});toast('Đã tạo giọng đọc','ok')}
+  catch(err){toast(err.message,'bad')}finally{b.disabled=false;b.textContent='Tạo giọng đọc'}};
+
+api('/v1/models').then(m=>{$('#ttsModel').textContent=`${m.tts.model} · giấy phép ${m.tts.license}.`}).catch(()=>{$('#ttsModel').textContent='Chưa đọc được thông tin model.'});
+
+/* ---------- boot ---------- */
+async function health(){try{const r=await fetch('/health');if(!r.ok)throw 0;$('#healthDot').className='dot up';$('#healthTxt').textContent='Máy chủ hoạt động'}catch{$('#healthDot').className='dot down';$('#healthTxt').textContent='Mất kết nối'}}
+function refreshAll(){const v=views.find(x=>$('#v-'+x).classList.contains('on'));go(v)}
+health();setInterval(health,30000);go(location.hash.slice(1)||'dashboard');
+</script>
+</body>
+</html>
